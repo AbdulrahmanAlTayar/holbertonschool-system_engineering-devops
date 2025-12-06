@@ -1,0 +1,68 @@
+# Distributed Web Infrastructure
+
+## Infrastructure Design
+
+**Components:**
+- 1 Load Balancer (HAproxy)
+- 2 Servers (Server 1 and Server 2), each containing:
+  - 1 Web Server (Nginx)
+  - 1 Application Server
+  - 1 Application Files (code base)
+- 1 Database (MySQL) with Primary-Replica cluster
+
+**User Request Flow:**
+User → DNS (www.foobar.com) → Load Balancer (HAproxy) → Server 1 or Server 2 → Nginx → Application Server → MySQL Database
+
+---
+
+## Why Each Additional Element?
+
+### Load Balancer (HAproxy)
+- **Why:** Distributes incoming traffic across multiple servers to prevent any single server from becoming overwhelmed. Improves availability, reliability, and performance by balancing the load.
+
+### Second Server
+- **Why:** Provides redundancy and increased capacity. If one server fails, the other can continue serving requests. Also doubles the processing capacity for handling more traffic.
+
+### Database Primary-Replica Cluster
+- **Why:** Provides data redundancy and improves read performance. The Primary handles writes while Replicas handle read operations, distributing database load.
+
+---
+
+## Load Balancer Configuration
+
+### Distribution Algorithm: Round Robin
+- **How it works:** The load balancer distributes requests sequentially to each server in rotation. Server 1 receives request 1, Server 2 receives request 2, Server 1 receives request 3, and so on. This ensures even distribution of traffic across all servers.
+
+### Active-Active Setup
+- **Configuration:** This infrastructure uses an **Active-Active** setup.
+- **Active-Active:** Both servers actively handle traffic simultaneously. The load balancer distributes requests to all available servers. Provides better resource utilization and higher throughput.
+- **Active-Passive:** Only one server (Active) handles traffic while the other (Passive) remains on standby. The passive server only takes over if the active server fails. Less efficient resource usage but simpler failover.
+
+---
+
+## Database Primary-Replica (Master-Slave) Cluster
+
+### How it Works:
+- **Primary Node (Master):** Handles all write operations (INSERT, UPDATE, DELETE). Changes are then replicated to the Replica nodes.
+- **Replica Node (Slave):** Receives a copy of data from the Primary through replication. Handles read operations (SELECT queries) to reduce load on the Primary.
+- **Replication Process:** Data written to the Primary is automatically copied to Replica nodes asynchronously or synchronously, keeping data consistent across the cluster.
+
+### Difference Between Primary and Replica in Regard to Application:
+- **Primary Node:** The application sends all write operations here. It's the single source of truth for data modifications.
+- **Replica Node:** The application can send read operations here to distribute the read load. Cannot accept write operations directly. Used for data redundancy and read scaling.
+
+---
+
+## Infrastructure Issues
+
+### 1. Single Points of Failure (SPOF)
+- **Load Balancer:** If the load balancer fails, the entire system becomes unavailable. No redundancy for the load balancer.
+- **Primary Database:** If the Primary database fails, no write operations can be performed. Manual intervention required to promote a Replica to Primary.
+
+### 2. Security Issues
+- **No Firewall:** Servers are exposed to the internet without firewall protection, making them vulnerable to attacks.
+- **No HTTPS:** Traffic between users and the server is unencrypted, exposing sensitive data to interception and man-in-the-middle attacks.
+
+### 3. No Monitoring
+- **Issue:** Without monitoring, there's no visibility into server health, performance metrics, or early warning of failures. Problems may go undetected until users experience outages.
+- **Impact:** Delayed incident response, no performance optimization data, and inability to predict capacity needs.

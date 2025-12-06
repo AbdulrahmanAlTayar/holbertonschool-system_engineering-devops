@@ -1,0 +1,104 @@
+# Secured and Monitored Web Infrastructure
+
+## Infrastructure Design
+
+**Components:**
+- 1 Load Balancer (HAproxy) with SSL certificate
+- 3 Firewalls (one for each server)
+- 3 Servers, each containing:
+  - 1 Web Server (Nginx)
+  - 1 Application Server
+  - 1 Application Files (code base)
+  - 1 Monitoring Client (Sumologic or similar)
+- 1 Database (MySQL) with Primary-Replica cluster
+- SSL Certificate for HTTPS encryption
+
+**User Request Flow:**
+User → HTTPS Request → Firewall → Load Balancer (SSL Termination) → Firewall → Server (Nginx) → Application Server → MySQL Database
+(All components monitored by monitoring clients)
+
+---
+
+## Why Each Additional Element?
+
+### 3 Firewalls
+- **Why:** Firewalls protect each server by filtering incoming and outgoing network traffic based on security rules. They block unauthorized access, prevent attacks, and create a security perimeter around critical infrastructure components.
+
+### SSL Certificate (HTTPS)
+- **Why:** Encrypts traffic between users and the server, protecting sensitive data (passwords, personal information, payment details) from interception. Provides authentication, ensuring users connect to the legitimate website. Builds user trust and is required for modern web standards.
+
+### 3 Monitoring Clients
+- **Why:** Collect real-time data on server health, performance metrics, application errors, and security events. Enable proactive issue detection, performance optimization, and incident response. Provide visibility into infrastructure behavior and usage patterns.
+
+---
+
+## Security Components Explained
+
+### What Are Firewalls For?
+Firewalls are network security devices that monitor and control incoming and outgoing network traffic based on predetermined security rules. They:
+- Block unauthorized access attempts
+- Prevent malicious traffic from reaching servers
+- Filter out suspicious packets and known attack patterns
+- Create a barrier between trusted internal networks and untrusted external networks
+- Log security events for auditing
+
+### Why Is Traffic Served Over HTTPS?
+HTTPS (HTTP Secure) provides:
+- **Encryption:** Data transmitted between client and server is encrypted, preventing eavesdropping
+- **Data Integrity:** Ensures data isn't modified during transmission
+- **Authentication:** Verifies the website's identity using SSL/TLS certificates
+- **Compliance:** Required for handling sensitive data (PCI-DSS, GDPR)
+- **SEO Benefits:** Search engines prioritize HTTPS sites
+- **User Trust:** Browsers mark HTTP sites as "Not Secure"
+
+---
+
+## Monitoring
+
+### What Monitoring Is Used For:
+- **Performance Tracking:** CPU usage, memory consumption, response times, throughput
+- **Availability Monitoring:** Uptime tracking, service health checks, downtime alerts
+- **Error Detection:** Application errors, failed requests, exceptions
+- **Security Monitoring:** Suspicious activity, failed login attempts, vulnerability detection
+- **Capacity Planning:** Traffic patterns, resource utilization trends
+- **Incident Response:** Real-time alerts for critical issues
+
+### How Monitoring Tools Collect Data:
+1. **Agent-Based Collection:** Monitoring clients (agents) installed on each server collect metrics locally
+2. **Log Aggregation:** Agents parse and forward application logs, system logs, and access logs
+3. **Metrics Push:** Agents periodically send collected data to the monitoring service (Sumologic)
+4. **API Integration:** Some metrics collected via system APIs and application endpoints
+5. **Network Monitoring:** Agents track network traffic, connections, and bandwidth usage
+
+### Monitoring Web Server QPS (Queries Per Second):
+To monitor web server QPS:
+1. **Configure Nginx logging:** Enable access logs with timestamp data
+2. **Monitoring client setup:** Configure the monitoring agent to parse Nginx access logs
+3. **Create metric:** Set up a metric that counts HTTP requests per second
+4. **Dashboard:** Create a dashboard visualization showing QPS over time
+5. **Alerts:** Set thresholds to alert when QPS exceeds normal patterns
+6. **Alternative:** Use Nginx status module with monitoring agent to query metrics directly
+
+---
+
+## Infrastructure Issues
+
+### 1. SSL Termination at Load Balancer
+- **Issue:** Traffic between the load balancer and backend servers is unencrypted (HTTP).
+- **Security Risk:** Internal network traffic is vulnerable to interception. If an attacker gains access to the internal network, they can read sensitive data.
+- **Compliance Issue:** May violate security compliance requirements for end-to-end encryption.
+- **Solution:** Implement SSL re-encryption or end-to-end encryption from client to backend servers.
+
+### 2. Single MySQL Server Accepting Writes
+- **Issue:** Only the Primary database node can accept write operations.
+- **Single Point of Failure:** If the Primary fails, no write operations can be performed, causing application functionality loss.
+- **Scalability Limitation:** Write operations cannot be distributed across multiple nodes, creating a bottleneck.
+- **Downtime Risk:** Promoting a Replica to Primary requires manual intervention or automated failover, causing potential downtime.
+
+### 3. Servers with All Same Components
+- **Issue:** Each server runs web server, application server, and database together.
+- **Resource Contention:** Components compete for the same CPU, memory, and disk resources, impacting performance.
+- **Scaling Inefficiency:** Cannot scale individual components independently. If you need more database capacity, you must add entire server stacks.
+- **Blast Radius:** A problem in one component (e.g., database crash) can affect all components on that server.
+- **Maintenance Complexity:** Updating one component type requires changes across all servers.
+- **Security:** Compromise of one component exposes all others on the same server.
