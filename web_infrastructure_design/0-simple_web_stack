@@ -1,0 +1,46 @@
+# Simple Web Stack Infrastructure
+
+## Infrastructure Design
+
+**User Request Flow:**
+User wants to access www.foobar.com → DNS Resolution → Server (8.8.8.8) → Nginx → Application Server → MySQL Database
+
+## Components:
+
+### 1. Server (8.8.8.8)
+- **What is a server:** A server is a physical or virtual computer that provides services, resources, or data to other computers (clients) over a network. It runs continuously to handle incoming requests.
+
+### 2. Domain Name (foobar.com)
+- **Role of the domain name:** The domain name serves as a human-readable address that translates to the server's IP address (8.8.8.8). It makes it easier for users to remember and access websites instead of memorizing IP addresses.
+- **DNS Record Type:** The "www" in www.foobar.com is an **A record** (Address record) that maps the hostname to the IPv4 address 8.8.8.8.
+
+### 3. Web Server (Nginx)
+- **Role:** The web server handles HTTP/HTTPS requests from clients. It serves static content (HTML, CSS, JavaScript, images) and forwards dynamic requests to the application server. It also handles SSL/TLS encryption and load management.
+
+### 4. Application Server
+- **Role:** The application server executes the business logic of the website. It processes dynamic content, runs the application code, interacts with the database, and generates responses based on user requests.
+
+### 5. Application Files (Code Base)
+- **Role:** Contains the actual website code, scripts, and logic that define how the application behaves and responds to user interactions.
+
+### 6. Database (MySQL)
+- **Role:** Stores and manages persistent data such as user information, content, and application state. It responds to queries from the application server to retrieve or store data.
+
+### 7. Communication Protocol
+- **Server-to-User Communication:** The server uses **HTTP/HTTPS** protocols over **TCP/IP** to communicate with the user's computer.
+
+---
+
+## Infrastructure Issues
+
+### 1. SPOF (Single Point of Failure)
+- **Issue:** The entire infrastructure runs on a single server. If the server fails (hardware failure, network issues, power outage), the entire website becomes unavailable.
+- **Impact:** Complete service downtime with no redundancy or backup system.
+
+### 2. Downtime During Maintenance
+- **Issue:** When deploying new code or performing updates, the web server needs to be restarted, causing temporary downtime.
+- **Impact:** Users cannot access the website during maintenance windows, affecting user experience and availability.
+
+### 3. Cannot Scale with Traffic
+- **Issue:** A single server has limited resources (CPU, RAM, bandwidth). If traffic increases significantly, the server will become overloaded and slow down or crash.
+- **Impact:** Poor performance, slow response times, and potential service unavailability during traffic spikes. No horizontal scaling capability.
